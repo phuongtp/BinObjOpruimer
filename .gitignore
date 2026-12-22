@@ -1,0 +1,24 @@
+# Build Folders, new added...
+bin/
+obj/
+
+# Rider/IDE configs
+.idea/
+.vs/
+
+# User files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Packages
+*.nupkg
+packages/
+
+# Logs
+*.log
+
+# OS files
+Thumbs.db
+Desktop.ini
