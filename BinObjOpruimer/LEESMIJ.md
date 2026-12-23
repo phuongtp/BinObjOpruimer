@@ -49,3 +49,13 @@ Probeer eerst een tijdelijke testmap met onbelangrijke bestanden:
 7. Annuleer de bevestiging voor verwijderen en controleer dat alles blijft bestaan.
 
 Bronbestanden: `Program.cs`, `MainForm.cs` (interface en voortgang) en `Cleaner.cs` (zoeken, controles en Prullenbak).
+
+
+## Beveiliging van de actieve applicatie
+
+De map van de draaiende BinObjOpruimer.exe en alle submappen worden overgeslagen.
+Een bin- of obj-map die de actieve applicatie bevat, wordt evenmin aangeboden.
+Vlak voor verwijderen wordt opnieuw gecontroleerd; ook een eerder geselecteerde
+beveiligde map kan daardoor niet naar de prullenbak worden verplaatst.
+Andere projecten onder dezelfde zoekmap blijven doorzoekbaar.
+De beveiliging geldt voor de actieve programmalocatie, niet voor andere kopieën.

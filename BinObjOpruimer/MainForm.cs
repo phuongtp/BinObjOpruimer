@@ -22,6 +22,7 @@ namespace BinObjOpruimer
         private readonly TextBox rootBox = new TextBox { Dock = DockStyle.Fill };
         private readonly CheckBox bin = new CheckBox { Text = "bin", Checked = true, AutoSize = true };
         private readonly CheckBox obj = new CheckBox { Text = "obj", Checked = true, AutoSize = true };
+        private readonly CheckBox nodeModules = new CheckBox { Text = "node_modules", Checked = false, AutoSize = true };
         private readonly Button browse = new Button { Text = "Bladeren…", AutoSize = true };
         private readonly Button scan = new Button { Text = "Doorzoeken", AutoSize = true };
         private readonly Button all = new Button { Text = "Alles selecteren", AutoSize = true };
@@ -74,7 +75,7 @@ namespace BinObjOpruimer
             folderLine.Controls.Add(rootBox, 1, 0); folderLine.Controls.Add(browse, 2, 0);
             layout.Controls.Add(folderLine, 0, 0);
             var options = new FlowLayoutPanel { Dock = DockStyle.Fill };
-            options.Controls.AddRange(new Control[] { new Label { Text = "Zoek mappen:", AutoSize = true }, bin, obj,
+            options.Controls.AddRange(new Control[] { new Label { Text = "Zoek mappen:", AutoSize = true }, bin, obj, nodeModules,
                 new Label { Text = "Inclusief alle submappen. Controleer de selectie vóór verwijderen.", AutoSize = true } });
             layout.Controls.Add(options, 0, 1);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill };
@@ -91,7 +92,9 @@ namespace BinObjOpruimer
             all.Click += (s, e) => SelectAll(true); none.Click += (s, e) => SelectAll(false);
             cancel.Click += (s, e) => { cancellation?.Cancel(); cancel.Enabled = false; summary.Text = "Annuleren…"; };
             rootBox.TextChanged += (s, e) => InvalidateResults();
-            bin.CheckedChanged += (s, e) => InvalidateResults(); obj.CheckedChanged += (s, e) => InvalidateResults();
+            bin.CheckedChanged += (s, e) => InvalidateResults(); 
+            obj.CheckedChanged += (s, e) => InvalidateResults();
+            nodeModules.CheckedChanged += (s, e) => InvalidateResults();
             grid.CurrentCellDirtyStateChanged += (s, e) => { if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             timer.Tick += (s, e) => RefreshProgress();
             FormClosing += (s, e) => { if (busy) { e.Cancel = true; cancellation.Cancel(); summary.Text = "Annuleren… Sluit daarna opnieuw."; } };
@@ -112,7 +115,7 @@ namespace BinObjOpruimer
 
         private void UpdateButtons()
         {
-            rootBox.Enabled = browse.Enabled = bin.Enabled = obj.Enabled = scan.Enabled = !busy;
+            rootBox.Enabled = browse.Enabled = bin.Enabled = obj.Enabled = scan.Enabled = nodeModules.Enabled = !busy;
             grid.Enabled = all.Enabled = none.Enabled = !busy;
             remove.Enabled = !busy && searchedRoot != null && rows.Any(r => r.Status != "Verwijderd");
             cancel.Enabled = busy;
@@ -153,18 +156,18 @@ namespace BinObjOpruimer
         private async Task ScanAsync()
         {
             if (!Directory.Exists(rootBox.Text)) { MessageBox.Show(this, "Kies een bestaande hoofdmap."); return; }
-            if (!bin.Checked && !obj.Checked) { MessageBox.Show(this, "Selecteer bin en/of obj."); return; }
+            if (!bin.Checked && !obj.Checked && !nodeModules.Checked) { MessageBox.Show(this, "Selecteer bin, obj en/of node_modules."); return; }
             string root;
             try { root = Cleaner.Normalize(rootBox.Text); Cleaner.CheckAncestors(root); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message); return; }
-            bool includeBin = bin.Checked, includeObj = obj.Checked;
+            bool includeBin = bin.Checked, includeObj = obj.Checked, includeNodeModules = nodeModules.Checked;
             rows.Clear(); log.Clear(); searchedRoot = null;
             visitedCount = errorCount = shownErrors = 0; currentPath = "";
             BeginWork(true); summary.Text = "Mappen doorzoeken…";
             string outcome;
             try
             {
-                await Task.Run(() => Cleaner.Scan(root, includeBin, includeObj, found.Enqueue,
+                await Task.Run(() => Cleaner.Scan(root, includeBin, includeObj, includeNodeModules, found.Enqueue,
                     p => { Interlocked.Increment(ref visitedCount); Volatile.Write(ref currentPath, p); }, ReportError, cancellation.Token));
                 searchedRoot = root; outcome = "Zoeken voltooid";
             }
